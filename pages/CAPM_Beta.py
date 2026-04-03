@@ -1,5 +1,8 @@
 # importing libraries
 import streamlit as st
+if "logged_in" not in st.session_state or not st.session_state.logged_in:
+    st.warning("Please login first")
+    st.stop()
 import datetime
 import pandas_datareader.data as web
 import yfinance as yf
@@ -7,6 +10,9 @@ import pandas as pd
 from pages.utils import capm_functions
 import numpy as np
 import plotly.express as px
+from pages.utils.ui_style import apply_ui
+apply_ui()
+
 
 # setting page config
 st.set_page_config(

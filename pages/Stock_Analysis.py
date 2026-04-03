@@ -1,10 +1,17 @@
 import streamlit as st
+
+if "logged_in" not in st.session_state or not st.session_state.logged_in:
+    st.warning("Please login first")
+    st.stop()
 import pandas as pd
 import yfinance as yf
 import plotly.graph_objects as go
 import datetime
 import ta
 from pages.utils.plotly_figure import plotly_table, close_chart, candlestick, RSI, Moving_average, MACD 
+from pages.utils.ui_style import apply_ui
+apply_ui()
+
 
 # setting page config
 st.set_page_config(

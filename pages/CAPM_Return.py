@@ -1,10 +1,16 @@
 # importing libraries
 import streamlit as st
+if "logged_in" not in st.session_state or not st.session_state.logged_in:
+    st.warning("Please login first")
+    st.stop()
 import pandas_datareader.data as web
 import datetime
 import pandas as pd
 import yfinance as yf
 from pages.utils import capm_functions
+from pages.utils.ui_style import apply_ui
+apply_ui()
+
 
 # setting page config
 st.set_page_config(
@@ -19,8 +25,22 @@ st.title('Capital Asset Pricing Model 📈')
 # getting input from user
 col1, col2= st.columns([1,1])
 with col1:
-    stocks_list = st.multiselect("Choose 4 Stocks" , ('TSLA', 'AAPL','NFLX','MGM','MSFT','AMZN','NVDA','GOOGL'),['TSLA', 'AAPL','MSFT','NFLX'], key = "stock_list",)
-with col2:
+    stocks_list = st.multiselect(
+    "Choose 4 Stocks",
+    (
+        # US Stocks
+        'AAPL', 'TSLA', 'NFLX', 'MGM', 'MSFT', 'AMZN', 'NVDA', 'GOOGL',
+
+        # NSE Stocks (India)
+        'RELIANCE.NS', 'TCS.NS', 'INFY.NS', 'SBIN.NS', 'HDFCBANK.NS',
+        'ITC.NS', 'WIPRO.NS', 'ONGC.NS', 'HCLTECH.NS', 'TATAMOTORS.NS',
+
+        # BSE Stocks (India)
+        'RELIANCE.BO', 'TCS.BO', 'INFY.BO', 'SBIN.BO'
+    ),
+    ['AAPL', 'TSLA', 'MSFT', 'NFLX'],  # default selection
+)
+
     year = st.number_input("Number of Years",1,10)
 
 try:

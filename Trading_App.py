@@ -1,90 +1,186 @@
 import streamlit as st
 import streamlit.components.v1 as components
+import yfinance as yf
+import pandas as pd
 
+# ----------------------------------
+# PAGE CONFIG
+# ----------------------------------
 st.set_page_config(
     page_title="Trading App",
-    page_icon=":heavy_dollar_sign:",
-    layout="wide",
+    page_icon="📈",
+    layout="wide"
 )
 
-# Put your HTML page as a string (triple quotes)
+# ----------------------------------
+# SESSION STATE
+# ----------------------------------
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+# ==================================
+# LOGIN PAGE
+# ==================================
+if not st.session_state.logged_in:
+
+    st.title("🔐 Stock Market App Login")
+
+    username = st.text_input("Username")
+    password = st.text_input("Password", type="password")
+
+    if st.button("Login"):
+        if username == "admin" and password == "admin123":
+            st.session_state.logged_in = True
+            st.success("Login successful 🎉")
+            st.rerun()
+        else:
+            st.error("Invalid username or password")
+
+    st.warning("Please login to continue")
+    st.stop()
+
+# ==================================
+# AFTER LOGIN DASHBOARD
+# ==================================
+st.success("✅ Logged in successfully")
+st.info("Use the sidebar to navigate pages")
+
+# ----------------------------------
+# MARKET DASHBOARD
+# ----------------------------------
+st.subheader("📊 Market Overview")
+
+col1, col2, col3 = st.columns(3)
+
+try:
+    nifty = yf.Ticker("^NSEI").history(period="1d")["Close"].iloc[-1]
+    sensex = yf.Ticker("^BSESN").history(period="1d")["Close"].iloc[-1]
+    banknifty = yf.Ticker("^NSEBANK").history(period="1d")["Close"].iloc[-1]
+
+    col1.metric("NIFTY 50", round(nifty,2))
+    col2.metric("SENSEX", round(sensex,2))
+    col3.metric("BANK NIFTY", round(banknifty,2))
+
+except:
+    st.warning("Market data unavailable")
+
+# ----------------------------------
+# TRENDING STOCKS
+# ----------------------------------
+st.subheader("🔥 Trending Stocks")
+
+stocks = ["RELIANCE.NS","TCS.NS","INFY.NS","HDFCBANK.NS","ICICIBANK.NS"]
+
+data = []
+
+for s in stocks:
+    try:
+        df = yf.download(s, period="2d", progress=False)
+        price = float(df["Close"].iloc[-1])
+        prev = float(df["Close"].iloc[-2])
+        change = ((price-prev)/prev)*100
+
+        data.append({
+            "Stock": s,
+            "Price": round(price,2),
+            "Change %": round(change,2)
+        })
+    except:
+        pass
+
+st.dataframe(pd.DataFrame(data), use_container_width=True)
+
+# ----------------------------------
+# HOMEPAGE HTML UI
+# ----------------------------------
 html_code = """
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trading Guide App</title>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
-    <style>
-        /* Your CSS here (I kept your code as is) */
-        :root {
-            --primary-color: #007bff;
-            --secondary-color: #28a745;
-            --background-color: #f8f9fa;
-            --card-background: #ffffff;
-            --text-color: #343a40;
-            --light-text-color: #6c757d;
-            --border-color: #e9ecef;
-            --shadow: rgba(0, 0, 0, 0.08);
-            --header-bg: linear-gradient(to right, #007bff, #0056b3);
-        }
-        body {
-            font-family: 'Roboto', sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: var(--background-color);
-            color: var(--text-color);
-            line-height: 1.6;
-        }
-        .container { max-width: 1200px; margin: 0 auto; padding: 20px; } header { background: var(--header-bg); color: white; padding: 40px 0; text-align: center; box-shadow: 0 4px 10px var(--shadow); border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; } header h1 { font-family: 'Montserrat', sans-serif; font-size: 3.5em; margin-bottom: 10px; letter-spacing: 1.5px; } header h2 { font-family: 'Montserrat', sans-serif; font-size: 1.8em; font-weight: 400; opacity: 0.9; margin-top: 0; } .hero-section { display: flex; align-items: center; justify-content: center; padding: 50px 0; background-color: var(--card-background); margin-top: 30px; border-radius: 15px; box-shadow: 0 4px 12px var(--shadow); flex-wrap: wrap; /* Allow wrapping on smaller screens */ } .hero-content { flex: 1; padding-right: 40px; min-width: 300px; /* Ensure content doesn't get too small */ } .hero-content h3 { font-family: 'Montserrat', sans-serif; font-size: 2.2em; color: var(--primary-color); margin-bottom: 15px; } .hero-content p { font-size: 1.1em; color: var(--light-text-color); margin-bottom: 25px; } .hero-image { flex: 1; text-align: center; min-width: 300px; /* Ensure image doesn't get too small */ } .hero-image img { max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 6px 20px var(--shadow); } .services-section { padding: 60px 0; text-align: center; } .services-section h2 { font-family: 'Montserrat', sans-serif; font-size: 2.8em; color: var(--text-color); margin-bottom: 40px; position: relative; display: inline-block; } .services-section h2::after { content: ''; position: absolute; width: 80px; height: 4px; background-color: var(--primary-color); left: 50%; transform: translateX(-50%); bottom: -10px; border-radius: 2px; } .service-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; margin-top: 40px; } .service-card { background-color: var(--card-background); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px var(--shadow); text-align: left; transition: transform 0.3s ease, box-shadow 0.3s ease; border-left: 5px solid var(--primary-color); } .service-card:hover { transform: translateY(-8px); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12); } .service-card h4 { font-family: 'Montserrat', sans-serif; font-size: 1.5em; color: var(--primary-color); margin-top: 0; margin-bottom: 15px; display: flex; align-items: center; } .service-card h4 .icon { font-size: 1.2em; margin-right: 10px; color: var(--secondary-color); } .service-card p { font-size: 1em; color: var(--light-text-color); } /* Responsive Adjustments */ @media (max-width: 768px) { header h1 { font-size: 2.5em; } header h2 { font-size: 1.4em; } .hero-section { flex-direction: column; text-align: center; } .hero-content { padding-right: 0; margin-bottom: 30px; } .services-section h2 { font-size: 2em; } .service-card { padding: 25px; } } @media (max-width: 480px) { header h1 { font-size: 2em; } header h2 { font-size: 1.2em; } .hero-content h3 { font-size: 1.8em; } .service-cards { grid-template-columns: 1fr; } } /* Icons for services - using pseudo-elements for more control */ .service-card.one h4::before { content: '1️⃣'; margin-right: 10px; font-size: 1.2em; } .service-card.two h4::before { content: '2️⃣'; margin-right: 10px; font-size: 1.2em; } .service-card.three h4::before { content: '3️⃣'; margin-right: 10px; font-size: 1.2em; } .service-card.four h4::before { content: '4️⃣'; margin-right: 10px; font-size: 1.2em; }
-        
-    </style>
-</head>
-<body>
-    <header>
-        <div class="container">
-            <h1>Trading Guide App 📈</h1>
-            <h2>Your Smart Companion for Informed Investments</h2>
-        </div>
-    </header>
-    <main class="container">
-        <section class="hero-section">
-            <div class="hero-content">
-                <h3>Unlock Your Investment Potential</h3>
-                <p>We provide the greatest platform for you to collect all information prior to investing in stocks. Our comprehensive tools and insights empower you to make smarter decisions in the dynamic world of trading.</p>
-            </div>
-            <div class="hero-image">
-                <img src="https://via.placeholder.com/600x400/007bff/ffffff?text=Trading+App+Screenshot" alt="Trading App Interface">
-            </div>
-        </section>
-        <section class="services-section">
-            <h2>Our Comprehensive Services</h2>
-            <div class="service-cards">
-                <div class="service-card one">
-                    <h4>Stock Information</h4>
-                    <p>See real-time stock data, historical performance, and profiles.</p>
-                </div>
-                <div class="service-card two">
-                    <h4>Stock Prediction</h4>
-                    <p>Forecast closing prices for the next 30 days based on models.</p>
-                </div>
-                <div class="service-card three">
-                    <h4>CAPM Return</h4>
-                    <p>Discover how the Capital Asset Pricing Model (CAPM) calculates the expected return of different stocks asset based on its risk and market performance
+<style>
 
-.</p>
-                </div>
-                <div class="service-card four">
-                    <h4>CAPM Beta</h4>
-                    <p>Calculates Beta and Expected Return for Individual Stocks..</p>
-                </div>
-            </div>
-        </section>
-    </main>
+body{
+font-family:Arial;
+background:#f4f6f9;
+}
+
+.service-cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+padding:20px;
+}
+
+.service-card{
+background:white;
+padding:25px;
+border-radius:12px;
+box-shadow:0 4px 15px rgba(0,0,0,0.1);
+transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.service-card:hover{
+transform:scale(1.05);
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+h2{
+text-align:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>🚀 Trading Platform Features</h2>
+
+<div class="service-cards">
+
+<div class="service-card">
+<h4>📊 Stock Information</h4>
+<p>View real-time stock prices and company details.</p>
+</div>
+
+<div class="service-card">
+<h4>🔮 Stock Prediction</h4>
+<p>Predict next 30 days stock price using ML model.</p>
+</div>
+
+<div class="service-card">
+<h4>📈 CAPM Beta</h4>
+<p>Calculate volatility of stock compared to market.</p>
+</div>
+
+<div class="service-card">
+<h4>💰 CAPM Return</h4>
+<p>Estimate expected return using CAPM model.</p>
+</div>
+
+<div class="service-card">
+<h4>📂 Portfolio Management</h4>
+<p>Track investments, holdings and profit/loss.</p>
+</div>
+
+<div class="service-card">
+<h4>🧠 Sentiment Analysis</h4>
+<p>Analyze financial news using NLP.</p>
+</div>
+
+<div class="service-card">
+<h4>🔔 Smart Alerts</h4>
+<p>Get alerts for target price, stop loss and volatility.</p>
+</div>
+
+<div class="service-card">
+<h4>🛒 Paper Trading</h4>
+<p>Simulate buying and selling stocks with virtual money.</p>
+</div>
+
+</div>
+
 </body>
 </html>
 """
 
-# Display full HTML inside Streamlit
-components.html(html_code, height=1200, scrolling=True)
+components.html(html_code, height=600)
